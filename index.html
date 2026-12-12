@@ -79,6 +79,11 @@ body.editing .tile{animation:wiggle .28s ease-in-out infinite alternate}
 .app.dragging{opacity:.25}
 .ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:translate(-50%,-50%) scale(1.08);
   filter:drop-shadow(0 16px 28px rgba(0,0,0,.4))}
+
+.editBtn{opacity:0;pointer-events:none;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+body.show-edit .editBtn,body.editing .editBtn{opacity:1;pointer-events:auto;transform:none}
+.hotspot{position:fixed;top:0;right:0;width:84px;height:64px;z-index:29}
+.clock{user-select:none;-webkit-user-select:none}
 </style>
 </head>
 <body>
@@ -95,6 +100,7 @@ body.editing .tile{animation:wiggle .28s ease-in-out infinite alternate}
   </form>
 
 
+  <div class="hotspot" id="hotspot"></div>
   <button class="editBtn" id="editBtn" type="button">✎ 编辑</button>
   <div class="editBar" id="editBar">
     <span class="editHint">拖动图标可排序，也能拖到别的分类；顺序保存在这台设备上</span>
@@ -187,10 +193,33 @@ function saveFromDOM(){
   VIEW = loadView();
 }
 const editBtn = document.getElementById("editBtn");
-editBtn.addEventListener("click", () => {
-  const on = document.body.classList.toggle("editing");
+let hideTimer = null;
+function showEditBtn(){
+  document.body.classList.add("show-edit");
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => document.body.classList.remove("show-edit"), 4000);
+}
+function toggleEdit(force){
+  const on = typeof force === "boolean" ? force : !document.body.classList.contains("editing");
+  document.body.classList.toggle("editing", on);
   editBtn.textContent = on ? "完成" : "✎ 编辑";
   if(on){ qEl.value = ""; render(""); }
+  else document.body.classList.remove("show-edit");
+}
+editBtn.addEventListener("click", () => toggleEdit());
+const hotspot = document.getElementById("hotspot");
+hotspot.addEventListener("pointerenter", showEditBtn);
+hotspot.addEventListener("click", showEditBtn);
+// 长按时钟直接进入编辑模式
+let pressTimer = null;
+const clockEl = document.querySelector(".clock");
+clockEl.addEventListener("pointerdown", () => {
+  pressTimer = setTimeout(() => { if(navigator.vibrate) navigator.vibrate(30); toggleEdit(true); }, 600);
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev =>
+  clockEl.addEventListener(ev, () => clearTimeout(pressTimer)));
+document.addEventListener("keydown", e => {
+  if(e.key.toLowerCase() === "e" && document.activeElement !== qEl) toggleEdit();
 });
 document.getElementById("resetBtn").addEventListener("click", () => {
   try{ localStorage.removeItem(ORDER_KEY); }catch(e){}
