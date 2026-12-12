@@ -16,8 +16,8 @@ body{
     radial-gradient(900px 560px at 92% 4%,rgba(167,139,250,.50),transparent 60%),
     radial-gradient(1000px 700px at 50% 112%,rgba(45,212,191,.38),transparent 62%),
     linear-gradient(155deg,#0b1e3f 0%,#12295c 38%,#1d2a6b 68%,#0a2e3d 100%);
-  background-attachment:fixed;
 }
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:34px 16px 42px}
 .clock{text-align:center;margin:8px 0 6px}
 .clock .time{font-size:64px;font-weight:200;letter-spacing:.04em;line-height:1;text-shadow:0 4px 30px rgba(0,0,0,.35)}
@@ -53,7 +53,7 @@ body{
   border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);
 }
 .name{font-size:13px;font-weight:600;text-align:center;line-height:1.3;max-width:100%;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  overflow-wrap:anywhere}
 .desc{font-size:11px;opacity:.55;text-align:center;line-height:1.3;margin-top:-5px;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{text-align:center;opacity:.7;padding:30px 0;font-size:15px}
@@ -84,6 +84,44 @@ body.editing .tile{animation:wiggle .28s ease-in-out infinite alternate}
 body.show-edit .editBtn,body.editing .editBtn{opacity:1;pointer-events:auto;transform:none}
 .hotspot{position:fixed;top:0;right:0;width:84px;height:64px;z-index:29}
 .clock{user-select:none;-webkit-user-select:none}
+
+/* 搜索引擎选择列表 */
+.sheetWrap{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(4,10,24,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.sheetWrap.open{display:flex}
+.sheet{width:min(520px,100%);max-height:84vh;overflow:auto;border-radius:26px 26px 0 0;
+  background:rgba(18,32,64,.92);border:1px solid rgba(255,255,255,.18);border-bottom:0;
+  padding:18px 10px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(0,0,0,.4)}
+@media(min-width:640px){.sheetWrap{align-items:center}.sheet{border-radius:26px;border-bottom:1px solid rgba(255,255,255,.18)}}
+.sheet h3{margin:2px 14px 6px;font-size:17px}
+.sheet .hint{margin:0 14px 10px;font-size:12px;opacity:.6;line-height:1.6}
+.engItem{display:flex;align-items:center;gap:14px;width:100%;border:0;background:transparent;color:#fff;
+  font:inherit;text-align:left;padding:13px 14px;border-radius:16px;cursor:pointer}
+.engItem:active{background:rgba(255,255,255,.10)}
+.engItem .radio{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);flex:0 0 auto}
+.engItem.sel .radio{background:#6d8dff;border-color:#6d8dff;box-shadow:inset 0 0 0 4px rgba(18,32,64,.9)}
+.engItem .en{font-size:16px;font-weight:600}
+.engItem .ec{font-size:12px;opacity:.5;margin-top:2px}
+
+/* 手机端紧凑布局：一屏尽量看全，不用翻 */
+@media(max-width:640px){
+  .wrap{padding:16px 12px 24px}
+  .clock{margin:0}
+  .clock .time{font-size:42px;font-weight:300}
+  .clock .date{margin-top:5px;font-size:13px}
+  .clock .hello{display:none}
+  .search{position:sticky;top:10px;z-index:20;margin:16px auto 14px}
+  .editBar{margin:-4px auto 14px}
+  .panels{gap:10px}
+  .panel{padding:12px 8px 6px;border-radius:20px}
+  .panel h2{font-size:13px;margin:0 6px 6px;opacity:.85}
+  .grid{gap:0}
+  .app{padding:7px 1px 9px;gap:5px;border-radius:14px}
+  .tile{width:48px;height:48px;border-radius:15px;font-size:24px}
+  .name{font-size:12px;line-height:1.25}
+  .desc{display:none}
+  footer{margin-top:18px}
+}
 </style>
 </head>
 <body>
@@ -96,9 +134,18 @@ body.show-edit .editBtn,body.editing .editBtn{opacity:1;pointer-events:auto;tran
 
   <form class="search" id="searchForm">
     <input id="q" type="search" placeholder="搜索，或输入关键词筛选面板" autocomplete="off">
-    <button class="engine" id="engineBtn" type="button" title="切换搜索引擎">Bing</button>
+    <button class="engine" id="engineBtn" type="button" title="切换搜索引擎">谷歌 ▾</button>
   </form>
 
+
+
+  <div class="sheetWrap" id="sheetWrap">
+    <div class="sheet">
+      <h3>搜索引擎</h3>
+      <p class="hint">选一个作为默认；也可以在搜索框里用代码指定，比如输入「bd 天气」用百度搜</p>
+      <div id="engList"></div>
+    </div>
+  </div>
 
   <div class="hotspot" id="hotspot"></div>
   <button class="editBtn" id="editBtn" type="button">✎ 编辑</button>
@@ -300,22 +347,59 @@ render("");
 
 // ===== 搜索：输入筛选，回车走搜索引擎 =====
 const ENGINES = [
-  { name:"Bing", url:"https://www.bing.com/search?q=" },
-  { name:"Google", url:"https://www.google.com/search?q=" }
+  { name:"百度", code:"bd", url:"https://www.baidu.com/s?wd=" },
+  { name:"谷歌", code:"gg", url:"https://www.google.com/search?q=" },
+  { name:"必应", code:"bn", url:"https://www.bing.com/search?q=" },
+  { name:"秘塔 AI", code:"mt", url:"https://metaso.cn/?q=" },
+  { name:"搜狗", code:"sg", url:"https://www.sogou.com/web?query=" },
+  { name:"头条", code:"tt", url:"https://so.toutiao.com/search?keyword=" },
+  { name:"神马", code:"sm", url:"https://m.sm.cn/s?q=" },
+  { name:"360 搜索", code:"qh", url:"https://www.so.com/s?q=" },
+  { name:"DuckDuckGo", code:"dd", url:"https://duckduckgo.com/?q=" }
 ];
-let engineIdx = 0;
+let savedEngine = "gg"; try{ savedEngine = localStorage.getItem("menav-engine") || "gg"; }catch(e){}
+let engineIdx = ENGINES.findIndex(e => e.code === savedEngine);
+if(engineIdx < 0) engineIdx = 1;
 const qEl = document.getElementById("q");
 const engineBtn = document.getElementById("engineBtn");
-engineBtn.addEventListener("click", () => {
-  engineIdx = (engineIdx + 1) % ENGINES.length;
-  engineBtn.textContent = ENGINES[engineIdx].name;
+const sheetWrap = document.getElementById("sheetWrap");
+const engList = document.getElementById("engList");
+function paintEngine(){
+  engineBtn.textContent = ENGINES[engineIdx].name + " ▾";
+  engList.innerHTML = ENGINES.map((e,i) =>
+    "<button type='button' class='engItem" + (i===engineIdx ? " sel" : "") + "' data-i='" + i + "'>" +
+    "<span class='radio'></span><span><div class='en'>" + e.name + "</div>" +
+    "<div class='ec'>" + e.code + "</div></span></button>").join("");
+}
+paintEngine();
+engineBtn.addEventListener("click", () => sheetWrap.classList.add("open"));
+sheetWrap.addEventListener("click", e => {
+  if(e.target === sheetWrap) sheetWrap.classList.remove("open");
+});
+engList.addEventListener("click", e => {
+  const btn = e.target.closest(".engItem");
+  if(!btn) return;
+  engineIdx = Number(btn.dataset.i);
+  try{ localStorage.setItem("menav-engine", ENGINES[engineIdx].code); }catch(err){}
+  paintEngine();
+  sheetWrap.classList.remove("open");
   qEl.focus();
+});
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape") sheetWrap.classList.remove("open");
 });
 qEl.addEventListener("input", () => render(qEl.value));
 document.getElementById("searchForm").addEventListener("submit", e => {
   e.preventDefault();
-  const kw = qEl.value.trim();
-  if (kw) window.open(ENGINES[engineIdx].url + encodeURIComponent(kw), "_blank");
+  let kw = qEl.value.trim();
+  if(!kw) return;
+  let eng = ENGINES[engineIdx];
+  const m = kw.match(/^([a-z]{2})\s+(.+)$/i);
+  if(m){
+    const hit = ENGINES.find(x => x.code === m[1].toLowerCase());
+    if(hit){ eng = hit; kw = m[2]; }
+  }
+  window.open(eng.url + encodeURIComponent(kw), "_blank");
 });
 </script>
 </body>
