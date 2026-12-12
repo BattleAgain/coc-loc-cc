@@ -64,6 +64,21 @@ footer{text-align:center;margin-top:34px;font-size:12px;opacity:.5;letter-spacin
   .tile{width:52px;height:52px;font-size:26px;border-radius:16px}
   .panel{padding:16px 10px 8px;border-radius:22px}
 }
+
+.editBtn{position:fixed;top:14px;right:14px;z-index:30;border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;font-weight:700;
+  border-radius:999px;padding:8px 16px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.editBar{display:none;justify-content:center;gap:8px;flex-wrap:wrap;margin:-18px auto 22px}
+body.editing .editBar{display:flex}
+.editBar button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;
+  font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:8px 16px;cursor:pointer}
+.editHint{width:100%;text-align:center;font-size:12px;opacity:.65}
+body.editing .app{cursor:grab;touch-action:none}
+body.editing .tile{animation:wiggle .28s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.app.dragging{opacity:.25}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:translate(-50%,-50%) scale(1.08);
+  filter:drop-shadow(0 16px 28px rgba(0,0,0,.4))}
 </style>
 </head>
 <body>
@@ -78,6 +93,14 @@ footer{text-align:center;margin-top:34px;font-size:12px;opacity:.5;letter-spacin
     <input id="q" type="search" placeholder="搜索，或输入关键词筛选面板" autocomplete="off">
     <button class="engine" id="engineBtn" type="button" title="切换搜索引擎">Bing</button>
   </form>
+
+
+  <button class="editBtn" id="editBtn" type="button">✎ 编辑</button>
+  <div class="editBar" id="editBar">
+    <span class="editHint">拖动图标可排序，也能拖到别的分类；顺序保存在这台设备上</span>
+    <button id="syncBtn" type="button">复制顺序发给 Muse 同步</button>
+    <button id="resetBtn" type="button">恢复默认排序</button>
+  </div>
 
   <div class="panels" id="panels"></div>
   <div class="empty" id="empty" hidden>没有匹配的网站，按回车用搜索引擎搜</div>
@@ -131,19 +154,111 @@ tick(); setInterval(tick, 10000);
 // ===== 渲染面板 =====
 const panelsEl = document.getElementById("panels");
 const emptyEl = document.getElementById("empty");
+
+// ===== 拖拽排序（顺序保存在本机浏览器） =====
+const ORDER_KEY = "menav-order-v1";
+function loadView(){
+  const base = JSON.parse(JSON.stringify(DATA));
+  try{
+    const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || "null");
+    if(!saved) return base;
+    const byUrl = {};
+    base.forEach(g => g.items.forEach(it => byUrl[it.url] = it));
+    const used = new Set();
+    const view = saved.map(g => ({
+      cat: g.cat,
+      items: g.items.map(u => byUrl[u]).filter(it => it && !used.has(it.url) && used.add(it.url))
+    })).filter(g => base.some(b => b.cat === g.cat));
+    base.forEach(g => {
+      let vg = view.find(v => v.cat === g.cat);
+      if(!vg){ vg = {cat:g.cat, items:[]}; view.push(vg); }
+      g.items.forEach(it => { if(!used.has(it.url)) vg.items.push(it); });
+    });
+    return view;
+  }catch(e){ return base; }
+}
+let VIEW = loadView();
+function saveFromDOM(){
+  const order = [...document.querySelectorAll(".panel")].map(sec => ({
+    cat: sec.dataset.cat,
+    items: [...sec.querySelectorAll(".app")].map(a => a.dataset.url)
+  }));
+  try{ localStorage.setItem(ORDER_KEY, JSON.stringify(order)); }catch(e){}
+  VIEW = loadView();
+}
+const editBtn = document.getElementById("editBtn");
+editBtn.addEventListener("click", () => {
+  const on = document.body.classList.toggle("editing");
+  editBtn.textContent = on ? "完成" : "✎ 编辑";
+  if(on){ qEl.value = ""; render(""); }
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  try{ localStorage.removeItem(ORDER_KEY); }catch(e){}
+  VIEW = JSON.parse(JSON.stringify(DATA));
+  render("");
+});
+document.getElementById("syncBtn").addEventListener("click", async () => {
+  const text = "导航顺序同步：\n" + VIEW.map(g =>
+    g.cat + "：" + g.items.map(it => it.name).join("、")).join("\n");
+  try{ await navigator.clipboard.writeText(text); alert("已复制，粘贴发给 Muse 就能同步到所有设备"); }
+  catch(e){ prompt("复制这段发给 Muse：", text); }
+});
+let dragEl = null, ghost = null;
+panelsEl.addEventListener("pointerdown", e => {
+  if(!document.body.classList.contains("editing")) return;
+  const app = e.target.closest(".app");
+  if(!app) return;
+  e.preventDefault();
+  dragEl = app;
+  ghost = app.cloneNode(true);
+  ghost.classList.add("ghost");
+  ghost.style.width = app.offsetWidth + "px";
+  ghost.style.left = e.clientX + "px";
+  ghost.style.top = e.clientY + "px";
+  document.body.appendChild(ghost);
+  app.classList.add("dragging");
+});
+window.addEventListener("pointermove", e => {
+  if(!dragEl) return;
+  ghost.style.left = e.clientX + "px";
+  ghost.style.top = e.clientY + "px";
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  if(!under) return;
+  const targetApp = under.closest(".app");
+  const targetPanel = under.closest(".panel");
+  if(targetApp && targetApp !== dragEl){
+    const r = targetApp.getBoundingClientRect();
+    const after = (e.clientY - r.top) > r.height / 2 || (e.clientX - r.left) > r.width / 2;
+    targetApp.parentNode.insertBefore(dragEl, after ? targetApp.nextSibling : targetApp);
+  } else if(targetPanel){
+    const grid = targetPanel.querySelector(".grid");
+    if(grid && dragEl.parentNode !== grid) grid.appendChild(dragEl);
+  }
+});
+window.addEventListener("pointerup", () => {
+  if(!dragEl) return;
+  dragEl.classList.remove("dragging");
+  if(ghost) ghost.remove();
+  dragEl = null; ghost = null;
+  saveFromDOM();
+});
+panelsEl.addEventListener("click", e => {
+  if(document.body.classList.contains("editing")) e.preventDefault();
+});
+
 function render(kw){
   kw = (kw || "").trim().toLowerCase();
   panelsEl.innerHTML = "";
   let shown = 0;
-  DATA.forEach(group => {
+  VIEW.forEach(group => {
     const items = group.items.filter(it =>
       !kw || (it.name + " " + it.desc + " " + it.url).toLowerCase().includes(kw));
     if (!items.length) return;
     shown += items.length;
     const sec = document.createElement("section");
-    sec.className = "panel";
+    sec.className = "panel"; sec.dataset.cat = group.cat;
     sec.innerHTML = "<h2>" + group.cat + "</h2><div class='grid'>" + items.map(it =>
-      "<a class='app' href='" + it.url + "' target='_blank' rel='noopener noreferrer'>" +
+      "<a class='app' data-url='" + it.url + "' data-name='" + it.name + "' href='" + it.url + "' target='_blank' rel='noopener noreferrer'>" +
       "<span class='tile'>" + it.icon + "</span>" +
       "<span class='name'>" + it.name + "</span>" +
       "<span class='desc'>" + it.desc + "</span></a>"
