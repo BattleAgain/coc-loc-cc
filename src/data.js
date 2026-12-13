@@ -1,0 +1,86 @@
+export const ALL = [
+  {
+    icon: "☁️",
+    name: "Cloudflare",
+    desc: "控制台",
+    url: "https://dash.cloudflare.com/",
+  },
+  {
+    icon: "📊",
+    name: "CF 账号用量",
+    desc: "Workers 用量",
+    url: "https://usage.tmlgbd.cc.cd/",
+  },
+  {
+    icon: "🗂️",
+    name: "R2 图床网盘",
+    desc: "图床 / 网盘",
+    url: "https://img.tmlgbd.cc.cd/",
+  },
+  {
+    icon: "🖼️",
+    name: "CloudPix",
+    desc: "图像服务",
+    url: "https://yh.cloudpix.cn/",
+  },
+  {
+    icon: "📮",
+    name: "Cloud Mail",
+    desc: "tmlgbd 收件箱",
+    url: "https://mail.tmlgbd.cc.cd/inbox",
+  },
+  {
+    icon: "🔑",
+    name: "OpenAI Key 测试器",
+    desc: "Key 测试",
+    url: "https://keytest.tmlgbd.cc.cd",
+  },
+  {
+    icon: "🧾",
+    name: "Factory 日志",
+    desc: "控制台日志",
+    url: "https://factory.pub/console/log",
+  },
+  { icon: "✨", name: "Muse", desc: "个人智能助手", url: "https://muse.ai/" },
+  {
+    icon: "✉️",
+    name: "NodeMail",
+    desc: "NodeLoc 邮箱",
+    url: "https://mail.nodeloc.com/",
+  },
+  {
+    icon: "💬",
+    name: "NodeLoc",
+    desc: "社区",
+    url: "https://www.nodeloc.com/",
+  },
+  {
+    icon: "🔥",
+    name: "妖火网",
+    desc: "移动首页",
+    url: "https://www.yaohuo.me/wapindex.aspx?sid=-2",
+  },
+  {
+    icon: "🚗",
+    name: "车辆管家",
+    desc: "188an.cc.cd",
+    url: "https://188an.cc.cd/",
+  },
+  {
+    icon: "🍚",
+    name: "泪水打湿猪脚饭",
+    desc: "code.hk1.sian.one",
+    url: "https://code.hk1.sian.one/",
+  },
+];
+export const ENGINES = [
+  { name: "百度", code: "bd", url: "https://www.baidu.com/s?wd=" },
+  { name: "谷歌", code: "gg", url: "https://www.google.com/search?q=" },
+  { name: "必应", code: "bn", url: "https://www.bing.com/search?q=" },
+  { name: "秘塔 AI", code: "mt", url: "https://metaso.cn/?q=" },
+  { name: "搜狗", code: "sg", url: "https://www.sogou.com/web?query=" },
+  { name: "头条", code: "tt", url: "https://so.toutiao.com/search?keyword=" },
+  { name: "神马", code: "sm", url: "https://m.sm.cn/s?q=" },
+  { name: "360 搜索", code: "qh", url: "https://www.so.com/s?q=" },
+  { name: "DuckDuckGo", code: "dd", url: "https://duckduckgo.com/?q=" },
+];

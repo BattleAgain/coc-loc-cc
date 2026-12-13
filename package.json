@@ -1,0 +1,15 @@
+{
+  "name": "menav",
+  "version": "2.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "npm run build && git diff --exit-code -- index.html scanner.js decode.js Lucide-LICENSE.txt jsQR-LICENSE.txt"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "lucide-static": "0.468.0"
+  }
+}
