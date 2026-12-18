@@ -80,3 +80,28 @@ await build({
   bundle: true,
   outfile: "./decode.js",
 });
+
+// Home-screen icon (src/icon.svg design: light background, teal mountain)
+// and web app manifest, so adding to the home screen opens standalone.
+cp("src/icon.svg", "./icon.svg");
+write(
+  "./manifest.webmanifest",
+  JSON.stringify(
+    {
+      name: "MeNav · TMLGBD",
+      short_name: "MeNav",
+      description: "MeNav 个人导航，搜索、常用网站和本地扫码。",
+      lang: "zh-CN",
+      start_url: ".",
+      scope: ".",
+      display: "standalone",
+      background_color: "#f5f8f7",
+      theme_color: "#f5f8f7",
+      icons: [
+        { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+);
