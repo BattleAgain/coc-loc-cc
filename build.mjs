@@ -18,7 +18,7 @@ const raw = (p) => read(p, "utf8"),
       .replaceAll('"', "&quot;")
       .replaceAll("<", "&lt;");
 const names =
-  "cloud chart-no-axes-combined folder-open image mailbox key-round scroll-text sparkles mail messages-square flame car-front soup".split(
+  "cloud chart-no-axes-combined folder-open image mailbox key-round scroll-text sparkles mail messages-square flame car-front soup tv".split(
     " ",
   );
 const colors =

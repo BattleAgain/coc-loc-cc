@@ -72,6 +72,12 @@ export const ALL = [
     desc: "code.hk1.sian.one",
     url: "https://code.hk1.sian.one/",
   },
+  {
+    icon: "📺",
+    name: "TV",
+    desc: "tv.tmlgbd.cc.cd",
+    url: "https://tv.tmlgbd.cc.cd/",
+  },
 ];
 export const ENGINES = [
   { name: "百度", code: "bd", url: "https://www.baidu.com/s?wd=" },
