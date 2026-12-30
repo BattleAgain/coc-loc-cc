@@ -86,7 +86,7 @@ export const ALL = [
   },
   {
     icon: "📱",
-    name: "CMCC",
+    name: "移动面板",
     desc: "cmcc.tmlgbd.cc.cd",
     url: "https://cmcc.tmlgbd.cc.cd/",
   },
