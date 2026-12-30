@@ -84,6 +84,12 @@ export const ALL = [
     desc: "wzry.tmlgbd.cc.cd",
     url: "https://wzry.tmlgbd.cc.cd/",
   },
+  {
+    icon: "📱",
+    name: "CMCC",
+    desc: "cmcc.tmlgbd.cc.cd",
+    url: "https://cmcc.tmlgbd.cc.cd/",
+  },
 ];
 export const ENGINES = [
   { name: "百度", code: "bd", url: "https://www.baidu.com/s?wd=" },
